@@ -4,6 +4,7 @@
   python herramientas/tiktok.py virales @cuenta1 @cuenta2 [--top 3] [--dias 120]
   python herramientas/tiktok.py enlaces enlaces.txt [--top 3]
   python herramientas/tiktok.py video <enlace> [<enlace>]        (voz y cuadros; acepta enlaces cortos)
+  python herramientas/tiktok.py pruebas <enlace> --carpeta entregables/AAAA-MM-DD   (capturas y enlaces para mostrar)
   python herramientas/tiktok.py detalle <enlace> [<enlace>]      (revisa todos los cuadros)
 
 Deja todo en datos/tiktok/. Solo lee contenido público, pocas cuentas y con pausas.
@@ -179,6 +180,48 @@ def detallar(video, carpeta):
     return datos
 
 
+def pruebas(enlaces, destino):
+    """Deja videos-revisados.md con capturas, enlace y cifras de cada video analizado, para que cualquiera lo compruebe."""
+    from PIL import Image, ImageDraw, ImageFont
+    destino = (RAIZ / destino).resolve()
+    if not destino.is_relative_to((RAIZ / "entregables").resolve()):
+        sys.exit("La carpeta debe estar dentro de entregables/")
+    (destino / "capturas").mkdir(parents=True, exist_ok=True)
+    partes = ["# Videos revisados", "Videos públicos de TikTok. Toca el enlace para ver cada original."]
+    for u in enlaces:
+        m = re.search(r"(\d{15,})", u)
+        f = SALIDA / m.group(1) / "ficha.json" if m else None
+        if not f or not f.exists():
+            print("AVISO: primero analiza con «video»:", u); continue
+        v, p = json.loads(f.read_text(encoding="utf-8")), SALIDA / f"perfil_{json.loads(f.read_text(encoding='utf-8'))['cuenta']}.json"
+        leido = datetime.fromtimestamp(f.stat().st_mtime, LIMA).strftime("%d/%m/%Y %H:%M")
+        try:
+            normal = (json.loads(p.read_text(encoding="utf-8")) if p.exists() else leer_perfil(v["cuenta"]))["vistas_normales"]
+        except Exception:
+            normal = 0
+        partes.append(f"## @{v['cuenta']}")
+        partes.append(f"**{v['vistas']:,} vistas" + (f" · {v['vistas'] / normal:.1f} veces lo normal de su cuenta" if normal else "") + "**")
+        partes.append(f"[Ver el video original en TikTok]({v['url']})")
+        hoja = SALIDA / v["id"] / "hoja.jpg"
+        if hoja.exists():
+            im = Image.open(hoja).convert("RGB"); an = im.width // 5; al = round(an * 534 / 300) if im.height % round(an * 534 / 300) == 0 else im.height // max(1, round(im.height / (an * 16 / 9)))
+            tiempos = [0, 1, 2, 3] + [3 * k for k in range(2, 13)]
+            total = min(15, 4 + max(0, int(v["duracion_s"] // 3) - 1)); letra = ImageFont.load_default(size=max(18, an // 12))
+            for fila, titulo in enumerate(("Los primeros segundos", "Cómo continúa")):
+                if (fila + 1) * al > im.height or fila * 5 >= total:
+                    break
+                tira = im.crop((0, fila * al, an * 5, (fila + 1) * al)); d = ImageDraw.Draw(tira)
+                for c in range(5):
+                    if fila * 5 + c < total:
+                        d.rounded_rectangle((an * c + 8, 8, an * c + 8 + an // 4, 8 + an // 8), 8, fill="#050a18"); d.text((an * c + 16, 11), f"{tiempos[fila * 5 + c]} s", fill="#ffd23f", font=letra)
+                nombre = f"capturas/{v['id']}-{fila + 1}.jpg"; tira.save(destino / nombre, quality=88)
+                partes += [f"### {titulo}", f"![Capturas del video de @{v['cuenta']}]({nombre})"]
+        partes.append("| Publicado | Duración | Me gusta | Comentarios | Guardados | Compartidos | Leído |\n|---|---|---|---|---|---|---|\n"
+                      f"| {v['fecha']} | {v['duracion_s']} s | {v['likes']:,} | {v['comentarios']:,} | {v['guardados']:,} | {v['compartidos']:,} | {leido} |")
+    (destino / "videos-revisados.md").write_text("\n\n".join(partes) + "\n", encoding="utf-8")
+    print("Listo:", (destino / "videos-revisados.md").relative_to(RAIZ).as_posix())
+
+
 def bajar(v):
     carpeta = SALIDA / v["id"]
     carpeta.mkdir(parents=True, exist_ok=True)
@@ -228,7 +271,10 @@ def main():
         if nombre == "virales":
             b.add_argument("--cantidad", type=int, default=30); b.add_argument("--dias", type=int, default=120)
     d = s.add_parser("detalle"); d.add_argument("enlaces", nargs="+")
+    e = s.add_parser("pruebas"); e.add_argument("enlaces", nargs="+"); e.add_argument("--carpeta", required=True)
     o = p.parse_args()
+    if o.orden == "pruebas":
+        return pruebas(o.enlaces, o.carpeta)
 
     if o.orden == "detalle":
         for u in o.enlaces[:3]:

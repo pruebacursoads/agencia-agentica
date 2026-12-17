@@ -90,6 +90,9 @@ class Sala(BaseHTTPRequestHandler):
         if u.path == "/api/archivo":
             r = dentro(parse_qs(u.query).get("ruta", [""])[0], ENTREGAS)
             return self.responder(200, {"texto": r.read_text(encoding="utf-8", errors="replace")}) if r and r.suffix == ".md" else self.responder(404, {"error": "no existe"})
+        if u.path == "/api/imagen":
+            r = dentro(parse_qs(u.query).get("ruta", [""])[0], ENTREGAS)
+            return self.responder(200, r.read_bytes(), TIPOS[r.suffix]) if r and r.suffix in (".jpg", ".png", ".webp") else self.responder(404, {"error": "no existe"})
         r = dentro(SALA / (u.path.lstrip("/") or "index.html"), SALA)
         return self.responder(200, r.read_bytes(), TIPOS.get(r.suffix, "application/octet-stream")) if r else self.responder(404, {"error": "no existe"})
 

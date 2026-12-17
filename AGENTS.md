@@ -32,6 +32,8 @@ Cada integrante está en `.agents/agents/<nombre>.md`.
 
 Pasa a cada integrante: la fecha, la ruta de la ficha, qué archivo debe dejar y lo que necesita de los anteriores. Ellos no ven esta conversación.
 
+**Si el pedido es de otro negocio o cliente:** usa `negocio/ficha-<nombre>.md` en lugar de `negocio/ficha.md`, y la carpeta `entregables/AAAA-MM-DD-<nombre>/`. Si no existe esa ficha, créala con 3 preguntas. No mezcles datos de dos negocios.
+
 **Otros pedidos:** si solo hace falta un integrante, lanza solo a ese. «Analiza @cuenta» → `investigador`. «¿Cómo van mis anuncios?» → `publicista`. «Dame un guion sobre…» → `estratega`.
 
 **Si tu herramienta no tiene subagentes:** haz tú cada encargo leyendo su archivo, en el mismo orden.

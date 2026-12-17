@@ -34,6 +34,8 @@ Mira `datos/tiktok/<id>/hoja.jpg` y lee `ficha.json`. Completa:
 
 Separa lo que **viste** de lo que **supones**. Nadie de afuera sabe con certeza por qué un video explotó.
 
+**Deja siempre la prueba.** `python herramientas/tiktok.py pruebas <enlace1> <enlace2> --carpeta entregables/<fecha>` crea una página con las capturas, el enlace y las cifras de cada video. Se abre desde la sala.
+
 ## 3. Convertir en estructura propia
 Escribe la fórmula sin sus frases ni su tema:
 > «[Situación cotidiana] → [el equipo responde] → [problema inesperado] → [decisión del dueño]»
