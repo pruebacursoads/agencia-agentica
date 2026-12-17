@@ -3,6 +3,7 @@
   python herramientas/tiktok.py perfil @cuenta [--cantidad 30]
   python herramientas/tiktok.py virales @cuenta1 @cuenta2 [--top 3] [--dias 120]
   python herramientas/tiktok.py enlaces enlaces.txt [--top 3]
+  python herramientas/tiktok.py video <enlace> [<enlace>]        (voz y cuadros; acepta enlaces cortos)
   python herramientas/tiktok.py detalle <enlace> [<enlace>]      (revisa todos los cuadros)
 
 Deja todo en datos/tiktok/. Solo lee contenido público, pocas cuentas y con pausas.
@@ -219,9 +220,9 @@ def main():
     p = argparse.ArgumentParser(description="TikTok público, sin claves")
     s = p.add_subparsers(dest="orden", required=True)
     a = s.add_parser("perfil"); a.add_argument("cuenta"); a.add_argument("--cantidad", type=int, default=30)
-    for nombre, arg in (("virales", "cuentas"), ("enlaces", "archivo")):
+    for nombre, arg in (("virales", "cuentas"), ("enlaces", "archivo"), ("video", "enlaces")):
         b = s.add_parser(nombre)
-        b.add_argument(arg, nargs="+" if nombre == "virales" else None)
+        b.add_argument(arg, nargs=None if nombre == "enlaces" else "+")
         b.add_argument("--top", type=int, default=3); b.add_argument("--modelo", default="small", choices=["tiny", "base", "small"])
         b.add_argument("--conservar", action="store_true", help="no borrar el video al terminar")
         if nombre == "virales":
@@ -260,8 +261,12 @@ def main():
         videos = [v for v in videos if (v["fecha"] or "") >= desde]
         videos.sort(key=lambda v: (v["veces_lo_normal"] or 0), reverse=True)
     else:
-        texto = Path(o.archivo).read_text(encoding="utf-8")
-        urls = list(dict.fromkeys(re.findall(r"https://www\.tiktok\.com/@[\w.\-]+/video/\d+", texto)))[:30]
+        if o.orden == "video":
+            urls = [u for u in o.enlaces if re.match(r"https://(www|vm|vt|m)\.tiktok\.com/", u)][:3]
+            errores += [f"no es un enlace de TikTok: {u}" for u in o.enlaces if u not in urls]
+        else:
+            texto = Path(o.archivo).read_text(encoding="utf-8")
+            urls = list(dict.fromkeys(re.findall(r"https://www\.tiktok\.com/@[\w.\-]+/video/\d+", texto)))[:30]
         with ThreadPoolExecutor(3) as ej:
             for u, t in [(u, ej.submit(leer_enlace, u)) for u in urls]:
                 try:
