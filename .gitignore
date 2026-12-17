@@ -1,0 +1,8 @@
+datos/
+entregables/*
+!entregables/.gitkeep
+negocio/*
+!negocio/ficha.ejemplo.md
+.agents/mcp_config.json
+.venv/
+__pycache__/
